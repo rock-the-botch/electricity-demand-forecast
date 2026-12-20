@@ -6,3 +6,7 @@ optuna==5.1.0
 shap==0.54.1
 jpholiday==1.0.3
 matplotlib==3.11.2
+fastapi==0.168.3
+uvicorn==0.58.0
+httpx2==2.18.1
+pytest==9.2.0

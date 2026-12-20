@@ -145,7 +145,66 @@ SHAP は、1つ1つの予測について「どの特徴量が、予測を何 MW 
 - お盆やゴールデンウィークの「休みが多い平日」を表す特徴量を加える
 - 学習データの範囲外の寒さ・暑さにも対応できるよう、線形モデルと組み合わせる
 - 気象予報データで検証し直す
-- 予測を API として使えるようにする（FastAPI・Docker）
+
+## 予測API
+
+分析で一番良かったモデル（LightGBM＋Optuna）を、ほかのプログラムから呼び出せる Web API にしました。「前7日間の需要」と「翌日の気象予報」を送ると、翌日の1時間ごとの需要が返ってきます。
+
+API 用のモデルは、評価が済んだあとに全期間（2024/2〜2026/11）のデータで学習し直しています（`src/07_train_final_model.py`）。
+
+### 起動する
+
+Docker を使う場合：
+
+```powershell
+docker build -t demand-forecast-api .
+docker run -p 8000:8000 demand-forecast-api
+```
+
+Docker を使わない場合（「再現する方法」の環境で）：
+
+```powershell
+uvicorn api:app --app-dir src
+```
+
+起動したら、ブラウザで http://localhost:8000/docs を開くと、送れる項目の説明を見たり、その場で試したりできます。
+
+### 呼び出す
+
+`POST /predict` に次の3つを送ります。例は [`examples/predict_request.json`](examples/predict_request.json) にあります。
+
+| 項目 | 中身 |
+| --- | --- |
+| `date` | 予測したい日 |
+| `past_demand_mw` | 前7日間の需要実績（MW）。7日前の0時台から前日の23時台まで、1時間ごとに168個 |
+| `weather` | 予測したい日の気象（気温・降水量・日照時間・湿度）。0時台から23時台まで24個 |
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/predict `
+  -ContentType "application/json" -InFile examples/predict_request.json
+```
+
+返ってくる値（一部）：
+
+```json
+{
+  "date": "2026-11-30",
+  "predictions": [
+    {"datetime": "2026-11-30T00:00", "demand_mw": 25996.2},
+    {"datetime": "2026-11-30T01:00", "demand_mw": 25095.6}
+  ],
+  "daily_max_mw": 37962.5,
+  "daily_mean_mw": 32766.0
+}
+```
+
+### 学習と予測で特徴量がずれないようにする
+
+特徴量を作る関数は `src/features.py` の1か所にまとめ、データセット作り（01）と API の両方から使っています。テスト（`tests/test_api.py`）では、API が作った特徴量が学習データの特徴量と完全に一致するかを、平日・休日・元日など4日分で確かめています。
+
+```powershell
+pytest
+```
 
 ## 分析の流れ
 
@@ -157,8 +216,10 @@ SHAP は、1つ1つの予測について「どの特徴量が、予測を何 MW 
 | `src/04_compare_models.py` | 5つのモデルを学習・評価して比べる | `output/tables/model_comparison.csv` ほか |
 | `src/05_feature_ablation.py` | 特徴量のグループを出し入れして比べる | `output/tables/feature_ablation.csv` ほか |
 | `src/06_explain.py` | SHAP と誤差の分析 | `output/figures/shap_*.png` ほか |
+| `src/07_train_final_model.py` | API 用のモデルを全期間で学習して保存する | `models/lightgbm.txt` |
+| `src/api.py` | 予測API（FastAPI） | — |
 
-期間や乱数の種などの設定は `src/config.py` にまとめています。
+期間や乱数の種などの設定は `src/config.py`、特徴量の作り方は `src/features.py` にまとめています。
 
 ### 再現する方法
 
@@ -175,6 +236,7 @@ python src/03_tune_lightgbm.py   # 数分かかります
 python src/04_compare_models.py
 python src/05_feature_ablation.py
 python src/06_explain.py
+python src/07_train_final_model.py
 ```
 
 ## 使用技術
@@ -182,3 +244,4 @@ python src/06_explain.py
 - データ処理：Python（pandas、NumPy）、jpholiday（祝日の判定）
 - モデル：scikit-learn（Ridge、ランダムフォレスト）、LightGBM、Optuna
 - 解釈・可視化：SHAP、matplotlib
+- API：FastAPI、Docker、pytest

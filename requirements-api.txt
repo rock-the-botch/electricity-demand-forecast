@@ -1,0 +1,8 @@
+# 予測API（Docker イメージ）に必要なものだけ
+fastapi==0.168.3
+uvicorn==0.58.0
+pydantic==2.14.4
+lightgbm==4.7.0
+pandas==3.1.2
+numpy==2.5.5
+jpholiday==1.0.3

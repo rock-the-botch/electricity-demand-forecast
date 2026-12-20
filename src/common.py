@@ -6,17 +6,9 @@ import numpy as np
 import pandas as pd
 
 from config import DATASET_PATH, TEST_END, TEST_START, TRAIN_END, VALID_END, VALID_START
+from features import ALL_FEATURES, CALENDAR_FEATURES, LAG_FEATURES, TARGET, WEATHER_FEATURES  # noqa: F401
 
-TARGET = "demand_mw"
-
-CALENDAR_FEATURES = ["hour", "dayofweek", "month", "hour_sin", "hour_cos", "doy_sin", "doy_cos",
-                     "is_offday", "is_holiday", "prev_day_offday"]
-WEATHER_FEATURES = ["temp", "precip", "sunshine", "humidity", "cooling_degree", "heating_degree",
-                    "discomfort_index", "temp_day_max", "temp_day_mean"]
-LAG_FEATURES = ["lag_24h", "lag_48h", "lag_168h", "prev_day_mean", "prev_day_max"]
-ALL_FEATURES = CALENDAR_FEATURES + WEATHER_FEATURES + LAG_FEATURES
-
-# 図の色（dataviz の参照パレット: 1 青 / 2 オレンジ / 3 緑青）
+# 図の色（1 青 / 2 オレンジ / 3 緑青）
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 TEXT, TEXT_SUB, GRID = "#191919", "#666666", "#e5e5e5"
 
