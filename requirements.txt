@@ -1,0 +1,8 @@
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+lightgbm==4.7.0
+optuna==5.1.0
+shap==0.54.1
+jpholiday==1.0.3
+matplotlib==3.11.2
